@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Control Caldero</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #111;
+  color: #eee;
+}
+
+.panel {
+  width: 420px;
+  margin: 20px auto;
+  padding: 20px;
+  border-radius: 12px;
+  background: #1c1c1c;
+  box-shadow: 0 0 15px rgba(0,0,0,0.6);
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.section {
+  margin-bottom: 20px;
+}
+
+.buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+button {
+  width: 48%;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:hover {
+  opacity: 0.85;
+}
+
+.indicator {
+  width: 100%;
+  padding: 12px;
+  margin-top: 8px;
+  text-align: center;
+  font-weight: bold;
+  border-radius: 6px;
+}
+
+/* Indicadores */
+.off { background: #555; }
+.red { background: #c0392b; }
+.green { background: #27ae60; }
+.blue { background: #2980b9; }
+.purple { background: #8e44ad; }
+
+/* Botones */
+.btn-auto { background: #2980b9; color: white; }
+.btn-manual { background: #8e44ad; color: white; }
+.btn-on { background: #27ae60; color: white; }
+.btn-off { background: #c0392b; color: white; }
+
+#history {
+  width: 100%;
+  height: 120px;
+  background: #000;
+  color: #0f0;
+  padding: 8px;
+  font-family: monospace;
+  overflow-y: auto;
+}
+</style>
+</head>
+
+<body>
+
+<div class="panel">
+  <h2>🔥 Control Caldero</h2>
+
+  <!-- CALDERO -->
+  <div class="section">
+    <strong>Estado Caldero</strong>
+    <div id="calderoIndicator" class="indicator off">APAGADO</div>
+  </div>
+
+  <!-- MODO -->
+  <div class="section">
+    <strong>Modo de Control</strong>
+    <div id="modoIndicator" class="indicator blue">AUTOMÁTICO</div>
+
+    <div class="buttons">
+      <button class="btn-auto" onclick="setAuto()">AUTOMÁTICO</button>
+      <button class="btn-manual" onclick="setManual()">MANUAL</button>
+    </div>
+  </div>
+
+  <!-- ELECTROVÁLVULA -->
+  <div class="section">
+    <strong>Control Electroválvula</strong>
+    <div id="evIndicator" class="indicator red">OFF</div>
+
+    <div class="buttons">
+      <button class="btn-on" onclick="evOn()">ON</button>
+      <button class="btn-off" onclick="evOff()">OFF</button>
+    </div>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="section">
+    <strong>Histórico</strong>
+    <textarea id="history" readonly></textarea>
+    <button style="width:100%;margin-top:8px;" onclick="downloadHistory()">
+      Descargar histórico
+    </button>
+  </div>
+</div>
+
+<script>
+let historyData = "";
+
+// -------- FUNCIONES BLE (conecta con lo tuyo) --------
+function sendCommand(cmd) {
+  console.log("BLE:", cmd);
+  // aquí va tu writeCharacteristic(cmd)
+}
+
+// -------- MODOS --------
+function setAuto() {
+  sendCommand("MODE_AUTO");
+  updateModo("AUTO");
+}
+
+function setManual() {
+  sendCommand("MODE_MANUAL");
+  updateModo("MANUAL");
+}
+
+// -------- ELECTROVÁLVULA --------
+function evOn() {
+  sendCommand("EV_ON");
+  updateEV("ON");
+}
+
+function evOff() {
+  sendCommand("EV_OFF");
+  updateEV("OFF");
+}
+
+// -------- INDICADORES --------
+function updateModo(modo) {
+  const ind = document.getElementById("modoIndicator");
+  if (modo === "AUTO") {
+    ind.textContent = "AUTOMÁTICO";
+    ind.className = "indicator blue";
+  } else {
+    ind.textContent = "MANUAL";
+    ind.className = "indicator purple";
+  }
+  logHistory("Modo: " + modo);
+}
+
+function updateEV(state) {
+  const ind = document.getElementById("evIndicator");
+  if (state === "ON") {
+    ind.textContent = "ON";
+    ind.className = "indicator green";
+  } else {
+    ind.textContent = "OFF";
+    ind.className = "indicator red";
+  }
+  logHistory("Electroválvula: " + state);
+}
+
+function updateCaldero(on) {
+  const ind = document.getElementById("calderoIndicator");
+  if (on) {
+    ind.textContent = "ACTIVO";
+    ind.className = "indicator green";
+  } else {
+    ind.textContent = "APAGADO";
+    ind.className = "indicator red";
+  }
+}
+
+// -------- HISTÓRICO --------
+function logHistory(text) {
+  const time = new Date().toLocaleTimeString();
+  historyData += `[${time}] ${text}\n`;
+  const h = document.getElementById("history");
+  h.value = historyData;
+  h.scrollTop = h.scrollHeight;
+}
+
+function downloadHistory() {
+  const blob = new Blob([historyData], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "historico_caldero.txt";
+  a.click();
+}
+</script>
+
+</body>
+</html>
